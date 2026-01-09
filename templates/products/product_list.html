@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load math_filters %}
+
+{% block content %}
+{% if user.is_staff %}
+<section class="admin-dashboard animate-fade" style="margin-top: 2rem;">
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="fas fa-box" style="color: var(--primary);"></i>
+            <h3>Total Products</h3>
+            <p>{{ total_products }}</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-exclamation-circle" style="color: #ef4444;"></i>
+            <h3>Low Stock</h3>
+            <p>{{ low_stock_count }}</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-users" style="color: var(--secondary);"></i>
+            <h3>Platform Status</h3>
+            <p style="font-size: 1.2rem; color: #4ade80;">Active</p>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="hero animate-fade">
+    <h1 class="hero-title">
+        Modern Product Management
+    </h1>
+    <p style="color: var(--text-muted); font-size: 1.2rem; max-width: 600px; margin: 0 auto;">
+        Seamlessly organize, track, and manage your inventory with our role-based premium dashboard.
+    </p>
+
+    <!-- Search & Filter Bar -->
+    <div class="filter-controls" style="max-width: 800px; margin: 2rem auto;">
+        <form method="GET" action="{% url 'product_list' %}" class="search-form"
+            style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="position: relative; flex-grow: 1;">
+                <i class="fas fa-search"
+                    style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                <input type="text" name="q" placeholder="Search products..." value="{{ request.GET.q|default:'' }}"
+                    style="padding-left: 2.8rem; width: 100%; height: 50px;">
+            </div>
+            <button type="submit" class="btn-primary" style="height: 50px;">Search</button>
+        </form>
+
+        <div class="category-pills">
+            <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}category=All"
+                class="pill {% if not request.GET.category or request.GET.category == 'All' %}active{% endif %}">
+                All
+            </a>
+            {% for cat in categories %}
+            <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}category={{ cat }}"
+                class="pill {% if request.GET.category == cat %}active{% endif %}">
+                {{ cat }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% if featured_products %}
+<section class="featured-section animate-fade">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Curated Picks</p>
+            <h2>Featured Spotlight</h2>
+        </div>
+        <p class="featured-note">
+            High-impact products highlighted by admins appear here with richer context and quick actions.
+        </p>
+    </div>
+
+    <div class="featured-carousel">
+        {% for feature in featured_products %}
+        <article class="featured-card">
+            {% with cover=feature.primary_image %}
+                {% if cover %}
+                <img src="{{ cover }}" alt="{{ feature.name }}" class="featured-card-image">
+                {% else %}
+                <div class="featured-card-image is-empty">
+                    <i class="fas fa-image fa-2x"></i>
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="featured-card-body">
+                <div class="featured-card-head">
+                    <span class="pill active">{{ feature.get_category_display }}</span>
+                    <span class="price-tag">${{ feature.price }}</span>
+                </div>
+                <h3>{{ feature.name }}</h3>
+                <p>{{ feature.description|truncatechars:140 }}</p>
+
+                {% with status=feature.stock_status %}
+                <p class="stock-chip" style="color: {{ status.color }};">
+                    {{ status.label }}{% if status.count %} ({{ status.count }}){% endif %}
+                </p>
+                {% endwith %}
+
+                <div class="featured-card-actions">
+                    <a href="{{ feature.get_absolute_url }}" class="btn-primary"
+                        style="padding: 0.5rem 1.4rem;">View</a>
+                    {% if user.is_staff %}
+                    <a href="{% url 'product_edit' feature.pk %}" class="btn-icon edit" title="Edit featured product">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<div class="product-grid">
+    {% for product in products %}
+    <div class="product-card animate-fade" style="animation-delay: {{ forloop.counter0|add:1|multiply:0.1 }}s;">
+        {% with cover=product.primary_image gallery=product.gallery_images.all %}
+            {% if cover %}
+            <img src="{{ cover }}" alt="{{ product.name }}" class="product-image">
+            {% else %}
+            <div class="product-image"
+                style="display: flex; align-items: center; justify-content: center; color: var(--text-muted)">
+                <i class="fas fa-image fa-3x"></i>
+            </div>
+            {% endif %}
+            {% if gallery|length > 0 %}
+            <span class="gallery-count-badge">
+                <i class="fas fa-images" style="margin-right: 4px;"></i>{{ gallery|length }}
+            </span>
+            {% endif %}
+        {% endwith %}
+
+        {% if product.is_featured %}
+        <span class="featured-badge">Featured</span>
+        {% endif %}
+
+        <div class="product-content">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <h3 class="product-name">{{ product.name }}</h3>
+                <span
+                    style="font-size: 0.75rem; background: var(--glass-border); padding: 2px 8px; border-radius: 4px; color: var(--text-muted);">
+                    {{ product.get_category_display }}
+                </span>
+            </div>
+            <p class="product-price">${{ product.price }}</p>
+            {% with status=product.stock_status %}
+            <p class="stock-chip" style="color: {{ status.color }};">
+                {{ status.label }}{% if status.count %} ({{ status.count }}){% endif %}
+            </p>
+            {% endwith %}
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem">
+                {{ product.description|truncatechars:80 }}
+            </p>
+
+            <div class="product-actions">
+                <a href="{% url 'product_detail' product.pk %}" class="btn-icon" title="View Details">
+                    <i class="fas fa-eye"></i>
+                </a>
+                {% if user.is_staff %}
+                <a href="{% url 'product_edit' product.pk %}" class="btn-icon edit" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </a>
+                <a href="{% url 'product_delete' product.pk %}" class="btn-icon delete" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; text-align: center; padding: 4rem; background: var(--glass); border-radius: 20px;">
+        <i class="fas fa-box-open fa-4x" style="color: var(--text-muted); margin-bottom: 1rem;"></i>
+        <p>No products match your criteria.</p>
+        <a href="{% url 'product_list' %}"
+            style="color: var(--primary); text-decoration: none; display: block; margin-top: 1rem;">Clear all
+            filters</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} | ProManage{% endblock %}
+
+{% block content %}
+<div class="detail-view animate-fade">
+    <div class="image-container">
+        <div class="detail-image-wrapper">
+            {% if image_gallery %}
+            <img src="{{ image_gallery.0.url }}" alt="{{ image_gallery.0.alt }}" class="detail-image"
+                id="primary-product-image">
+            {% else %}
+            <div class="detail-image"
+                style="height: 400px; display: flex; align-items: center; justify-content: center; background: var(--glass); border-radius: 20px;">
+                <i class="fas fa-image fa-5x" style="color: var(--text-muted)"></i>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if image_gallery|length > 1 %}
+        <div class="detail-gallery" aria-label="Product gallery thumbnails">
+            {% for image in image_gallery %}
+            <button type="button" class="gallery-thumb {% if forloop.first %}is-active{% endif %}"
+                data-target="#primary-product-image" data-src="{{ image.url }}" aria-label="View alternate image">
+                <img src="{{ image.url }}" alt="{{ image.alt }}">
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="detail-info">
+        <a href="{% url 'product_list' %}" class="nav-link"
+            style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; color: var(--primary);">
+            <i class="fas fa-arrow-left"></i> Back to Products
+        </a>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h1>{{ product.name }}</h1>
+            <span class="pill active">{{ product.get_category_display }}</span>
+        </div>
+
+        <p class="detail-price"
+            style="font-size: 2.5rem; color: var(--text-main); font-weight: 700; margin-bottom: 1.5rem;">
+            ${{ product.price }}
+        </p>
+
+        <div class="detail-meta">
+            {% with status=product.stock_status %}
+            <p><strong>Availability:</strong>
+                <span style="color: {{ status.color }}">{{ status.label }} ({{ status.count }})</span>
+            </p>
+            {% endwith %}
+            <p><strong>Added:</strong> {{ product.created_at|date:"F d, Y" }}</p>
+        </div>
+
+        <h3>Description</h3>
+        <p class="detail-description">
+            {{ product.description }}
+        </p>
+
+        {% if user.is_staff %}
+        <div class="admin-actions"
+            style="display: flex; gap: 1rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--glass-border)">
+            <a href="{% url 'product_edit' product.pk %}" class="btn-primary"
+                style="display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-edit"></i> Edit Product
+            </a>
+            <a href="{% url 'product_delete' product.pk %}" class="btn-primary"
+                style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #ef4444 !important; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-trash"></i> Delete
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

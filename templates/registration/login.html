@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | ProManage{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card animate-fade">
+        <h2>Welcome Back</h2>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label>{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="alert-error" style="display:block; margin-top:5px; padding:5px; border-radius:5px">{{ field.errors.0 }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary" style="width:100%; margin-top:1rem">Login</button>
+        </form>
+        <p class="auth-footer">
+            Don't have an account? <a href="{% url 'register' %}">Register now</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
